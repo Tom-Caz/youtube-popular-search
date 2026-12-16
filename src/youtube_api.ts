@@ -1,3 +1,6 @@
+import type { DateRange } from "./date_range";
+
+export type PublicationFilter = string | DateRange | null;
 export type TimeRangeId = "week" | "month" | "year" | "all";
 
 export type VideoKind = "videos" | "shorts";
@@ -163,14 +166,14 @@ export interface FetchPopularVideosResult {
 }
 
 /**
- * Finds the channel's most-viewed videos published after the given date,
+ * Finds the channel's most-viewed videos matching the publication dates,
  * using the YouTube Data API v3 (search.list ordered by viewCount, then
  * videos.list for the view counts to display).
  */
 export async function fetchPopularVideos(
   channelId: string,
   apiKey: string,
-  publishedAfter: string | null,
+  filter: PublicationFilter,
   videoKind: VideoKind,
   pageToken?: string,
   maxResults = DEV_MAX_RESULTS ?? MAX_RESULTS
@@ -183,7 +186,14 @@ export async function fetchPopularVideos(
     maxResults: String(maxResults),
     key: apiKey,
   });
-  if (publishedAfter) searchParams.set("publishedAfter", publishedAfter);
+  if (typeof filter === "string") {
+    searchParams.set("publishedAfter", filter);
+  } else if (filter) {
+    // Date-only strings parse as UTC. Include a local time so both days
+    // are complete in the viewer's time zone, even across DST changes.
+    searchParams.set("publishedAfter", new Date(filter.start + "T00:00:00").toISOString());
+    searchParams.set("publishedBefore", new Date(filter.end + "T23:59:59.999").toISOString());
+  }
   if (pageToken) searchParams.set("pageToken", pageToken);
 
   const searchData = await fetchJson(`${API_BASE}/search?${searchParams.toString()}`);

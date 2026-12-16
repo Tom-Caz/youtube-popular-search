@@ -1,5 +1,7 @@
+import { buildDatePicker, DateRange, dateRangeLabel } from "./date_range";
 import {
   TimeRangeId,
+  PublicationFilter,
   VideoKind,
   YouTubeApiError,
   fetchPopularVideos,
@@ -20,6 +22,8 @@ import {
   setLoadMoreButtonState,
 } from "./results_panel";
 import { findSortSheetPopularRow } from "./sort_sheet";
+
+type Selection = TimeRangeId | DateRange;
 
 interface TimeRange {
   id: TimeRangeId;
@@ -86,7 +90,7 @@ function showContents(richGrid: Element): void {
   richGrid.querySelector<HTMLElement>("#contents")?.classList.remove(CONTENTS_HIDDEN_CLASS);
 }
 
-let selectedRange: TimeRangeId = DEFAULT_RANGE;
+let selectedRange: Selection = DEFAULT_RANGE;
 let currentMenu: HTMLElement | null = null;
 let menuAnchor: HTMLElement | null = null;
 let bypassNextClick = false;
@@ -110,7 +114,8 @@ let pendingPopularUntil = 0;
 // fetch response can detect it's stale and avoid rendering into the page.
 let requestGeneration = 0;
 
-function rangeLabel(id: TimeRangeId): string {
+function rangeLabel(id: Selection): string {
+  if (typeof id === "object") return dateRangeLabel(id);
   return TIME_RANGES.find((range) => range.id === id)!.label;
 }
 
@@ -195,8 +200,13 @@ function closeMenu(): void {
 
   document.removeEventListener("click", handleOutsideClick, true);
   document.removeEventListener("keydown", handleKeyDown, true);
-  window.removeEventListener("scroll", closeMenu, true);
+  window.removeEventListener("scroll", handleScroll, true);
   window.removeEventListener("resize", closeMenu, true);
+}
+
+function handleScroll(event: Event): void {
+  if (event.target instanceof Node && currentMenu?.contains(event.target)) return;
+  closeMenu();
 }
 
 function handleOutsideClick(event: MouseEvent): void {
@@ -213,8 +223,10 @@ function handleKeyDown(event: KeyboardEvent): void {
 // Below the chip, like YouTube's own chip dropdowns.
 function positionMenu(menu: HTMLElement, button: HTMLButtonElement): void {
   const rect = button.getBoundingClientRect();
-  menu.style.top = `${rect.bottom + 4}px`;
-  menu.style.left = `${rect.left}px`;
+  const top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 8);
+  const left = Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8);
+  menu.style.top = `${Math.max(8, top)}px`;
+  menu.style.left = `${Math.max(8, left)}px`;
 }
 
 // The row sits inside the sheet's padding, so hugging the row's own edge
@@ -263,7 +275,7 @@ function updateChipLabel(button: HTMLButtonElement): void {
   if (rangeSpan.textContent !== label) rangeSpan.textContent = label;
 }
 
-function selectRange(button: HTMLButtonElement, rangeId: TimeRangeId): void {
+function selectRange(button: HTMLButtonElement, rangeId: Selection): void {
   selectedRange = rangeId;
   closeMenu();
   void applyRange(button, rangeId);
@@ -318,7 +330,7 @@ function describeFetchError(error: unknown): string {
   return "Couldn't load popular videos. Please try again later.";
 }
 
-async function applyRange(button: HTMLButtonElement, rangeId: TimeRangeId): Promise<void> {
+async function applyRange(button: HTMLButtonElement, rangeId: Selection): Promise<void> {
   const richGrid = button.closest("ytd-rich-grid-renderer");
   if (!richGrid) return;
 
@@ -368,16 +380,16 @@ async function applyRange(button: HTMLButtonElement, rangeId: TimeRangeId): Prom
   }
 
   try {
-    const publishedAfter = getPublishedAfter(rangeId);
+    const filter = typeof rangeId === "object" ? rangeId : getPublishedAfter(rangeId);
     const videoKind = getVideoKindFromUrl();
-    const result = await fetchPopularVideos(channelId, apiKey, publishedAfter, videoKind);
+    const result = await fetchPopularVideos(channelId, apiKey, filter, videoKind);
     if (generation !== requestGeneration) return;
     if (result.videos.length === 0) {
       renderStatus(panel, `No videos found for "${rangeLabel(rangeId)}".`);
     } else {
       renderVideos(panel, result.videos);
       if (result.nextPageToken) {
-        showLoadMore(panel, channelId, apiKey, publishedAfter, videoKind, result.nextPageToken, generation);
+        showLoadMore(panel, channelId, apiKey, filter, videoKind, result.nextPageToken, generation);
       }
     }
   } catch (error) {
@@ -390,13 +402,13 @@ function showLoadMore(
   panel: HTMLElement,
   channelId: string,
   apiKey: string,
-  publishedAfter: string | null,
+  filter: PublicationFilter,
   videoKind: VideoKind,
   pageToken: string,
   generation: number
 ): void {
   renderLoadMoreButton(panel, () => {
-    void loadMoreVideos(panel, channelId, apiKey, publishedAfter, videoKind, pageToken, generation);
+    void loadMoreVideos(panel, channelId, apiKey, filter, videoKind, pageToken, generation);
   });
 }
 
@@ -404,7 +416,7 @@ async function loadMoreVideos(
   panel: HTMLElement,
   channelId: string,
   apiKey: string,
-  publishedAfter: string | null,
+  filter: PublicationFilter,
   videoKind: VideoKind,
   pageToken: string,
   generation: number
@@ -412,11 +424,11 @@ async function loadMoreVideos(
   setLoadMoreButtonState(panel, "loading");
 
   try {
-    const result = await fetchPopularVideos(channelId, apiKey, publishedAfter, videoKind, pageToken);
+    const result = await fetchPopularVideos(channelId, apiKey, filter, videoKind, pageToken);
     if (generation !== requestGeneration) return;
     appendVideos(panel, result.videos);
     if (result.nextPageToken) {
-      showLoadMore(panel, channelId, apiKey, publishedAfter, videoKind, result.nextPageToken, generation);
+      showLoadMore(panel, channelId, apiKey, filter, videoKind, result.nextPageToken, generation);
     } else {
       removeLoadMoreButton(panel);
     }
@@ -426,7 +438,7 @@ async function loadMoreVideos(
   }
 }
 
-function buildMenu(onSelect: (rangeId: TimeRangeId) => void): HTMLElement {
+function buildMenu(onSelect: (rangeId: Selection) => void): HTMLElement {
   const menu = document.createElement("div");
   menu.className = "ytps-menu";
   menu.setAttribute("role", "menu");
@@ -452,6 +464,30 @@ function buildMenu(onSelect: (rangeId: TimeRangeId) => void): HTMLElement {
     menu.appendChild(item);
   });
 
+  const custom = document.createElement("button");
+  custom.type = "button";
+  custom.className = "ytps-menu-item ytps-custom";
+  custom.textContent = "Custom range";
+  custom.setAttribute("role", "menuitemradio");
+  custom.setAttribute("aria-checked", String(typeof selectedRange === "object"));
+  custom.classList.toggle("is-selected", typeof selectedRange === "object");
+  custom.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!menuAnchor) return;
+    cancelSubmenuTimers();
+    const form = buildDatePicker(
+      typeof selectedRange === "object" ? selectedRange : undefined,
+      onSelect,
+      closeMenu
+    );
+    menu.replaceChildren(form);
+    menu.setAttribute("role", "dialog");
+    menu.setAttribute("aria-label", "Custom date range");
+    if (menuAnchor instanceof HTMLButtonElement) positionMenu(menu, menuAnchor);
+    else positionSubmenu(menu, menuAnchor);
+    form.querySelector("input")?.focus({ preventScroll: true });
+  });
+  menu.appendChild(custom);
   return menu;
 }
 
@@ -462,7 +498,7 @@ function activateMenu(menu: HTMLElement, anchor: HTMLElement): void {
 
   document.addEventListener("click", handleOutsideClick, true);
   document.addEventListener("keydown", handleKeyDown, true);
-  window.addEventListener("scroll", closeMenu, true);
+  window.addEventListener("scroll", handleScroll, true);
   window.addEventListener("resize", closeMenu, true);
 }
 
@@ -532,6 +568,7 @@ function scheduleSubmenuOpen(row: HTMLElement, target: HTMLElement): void {
 
 function scheduleSubmenuClose(): void {
   cancelSubmenuTimers();
+  if (currentMenu?.querySelector(".ytps-dates")) return;
 
   submenuCloseTimer = setTimeout(() => {
     submenuCloseTimer = undefined;
@@ -540,7 +577,7 @@ function scheduleSubmenuClose(): void {
   }, SUBMENU_CLOSE_DELAY_MS);
 }
 
-function applyRangeFromSheet(target: HTMLElement, rangeId: TimeRangeId): void {
+function applyRangeFromSheet(target: HTMLElement, rangeId: Selection): void {
   const chip = document.querySelector<HTMLButtonElement>(`button[${DROPDOWN_ATTR}]`);
   if (!chip) return;
 
@@ -563,10 +600,15 @@ function buildCaret(className: string): HTMLElement {
   caret.className = className;
   caret.setAttribute("aria-hidden", "true");
   caret.setAttribute("title", "Choose a time range");
-  caret.innerHTML =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" focusable="false" aria-hidden="true">' +
-    '<path d="M18.707 8.793a1 1 0 00-1.414 0L12 14.086 6.707 8.793a1 1 0 10-1.414 1.414L12 16.914l6.707-6.707a1 1 0 000-1.414Z"></path>' +
-    "</svg>";
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("focusable", "false");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M18.707 8.793a1 1 0 00-1.414 0L12 14.086 6.707 8.793a1 1 0 10-1.414 1.414L12 16.914l6.707-6.707a1 1 0 000-1.414Z");
+  svg.appendChild(path);
+  caret.appendChild(svg);
   return caret;
 }
 

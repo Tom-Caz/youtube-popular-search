@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Popular by Date for YouTube",
-  "description": "Adds a time-range dropdown (This week/This month/This year/All time) to YouTube's Popular sort, like Reddit's sort menu.",
+  "description": "Adds preset and custom date ranges to YouTube's Popular sort, like Reddit's sort menu.",
   "version": "0.1.3",
   "options_ui": {
     "page": "options.html"

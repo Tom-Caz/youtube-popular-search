@@ -28,7 +28,7 @@ export function removeResultsPanel(richGrid: Element): void {
 }
 
 export function renderStatus(panel: HTMLElement, message: string): void {
-  panel.innerHTML = "";
+  panel.replaceChildren();
   const status = document.createElement("div");
   status.className = "ytps-results-status";
   status.textContent = message;
@@ -36,7 +36,7 @@ export function renderStatus(panel: HTMLElement, message: string): void {
 }
 
 export function renderMissingApiKeyStatus(panel: HTMLElement, message: string): void {
-  panel.innerHTML = "";
+  panel.replaceChildren();
   const status = document.createElement("div");
   status.className = "ytps-results-status";
 
@@ -57,7 +57,7 @@ export function renderMissingApiKeyStatus(panel: HTMLElement, message: string): 
 }
 
 export function renderVideos(panel: HTMLElement, videos: PopularVideo[]): void {
-  panel.innerHTML = "";
+  panel.replaceChildren();
   videos.forEach((video) => panel.appendChild(buildVideoCard(video)));
 }
 

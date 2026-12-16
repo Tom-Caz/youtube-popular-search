@@ -2,14 +2,20 @@
 
 A Chrome and Firefox extension that adds a time-range dropdown to the "Popular" sort chip on YouTube channel pages — similar to Reddit's sort menu.
 
-On a channel's Videos or Shorts tab, next to the "Latest" / "Popular" / "Oldest" chips, this extension adds a small caret to the "Popular" chip. Clicking the caret opens a menu with **This week**, **This month**, **This year**, and **All time**. Picking a range fetches that channel's most-viewed videos for the period via the YouTube Data API and renders them as a grid in place of YouTube's normal results (matching whichever tab — Videos or Shorts — you're on). Picking "All time" just triggers YouTube's native "Popular" (most-viewed) sort. Clicking the chip's body re-applies whichever range you last selected.
+On a channel's Videos or Shorts tab, next to the "Latest" / "Popular" / "Oldest" chips, this extension adds a small caret to the "Popular" chip. Clicking the caret opens a menu with **This week**, **This month**, **This year**, **All time**, and **Custom range**. Picking a range fetches that channel's most-viewed videos for the period via the YouTube Data API and renders them as a grid in place of YouTube's normal results (matching whichever tab — Videos or Shorts — you're on). Picking "All time" just triggers YouTube's native "Popular" (most-viewed) sort. Clicking the chip's body re-applies whichever range you last selected.
 
 Channels with a members-only section get a different chip bar from YouTube: a single dropdown chip showing the current sort (it opens YouTube's own Latest / Popular / Oldest sheet) followed by "Members only" and "Public" filter tabs. There the **Popular** row inside YouTube's sort sheet grows a `›` arrow, and hovering its right-hand end opens the same time-range menu. Picking a range switches YouTube to its Popular sort and renders that range's results in one pass. Once Popular is the active sort, the chip's own chevron opens the range menu directly, exactly as it does on a normal channel — anywhere else on the chip, its range text included, still opens YouTube's sheet, which is how you get back to Latest or Oldest. Changing the sort or a filter drops back to YouTube's own results.
+
+## Choosing a custom range
+
+Open **Popular → Custom range** on Videos or Shorts. Type dates or use the calendar buttons, then select **Apply**. Both dates are included in your local time zone. Results rank videos published during that period by total views.
+
+**Last year** selects the previous calendar year. **Last 2 years** and **Last 3 years** count back from today. You can edit either date before applying, or reopen **Custom range** to adjust the current selection.
 
 ## Features
 
 - Adds a dropdown caret to the "Popular" chip on YouTube channel pages
-- Time ranges: This week, This month, This year, All time
+- Filter by week, month, year, custom dates, or all time
 - Custom ranges render a grid of the channel's most-viewed videos for that period
 - Works on both the Videos and Shorts tabs
 - "All time" uses YouTube's built-in Popular sort (no API key needed)
@@ -53,7 +59,7 @@ as a compatibility layer, so no source changes are needed beyond the manifest.
 
 ## Setting up a YouTube Data API key
 
-Custom time ranges (This week / This month / This year) call the YouTube Data API v3, which requires your own free API key:
+Date filters (This week / This month / This year / Custom range) call the YouTube Data API v3, which requires your own free API key:
 
 1. Click the extension's icon and choose **Options** (or go to `chrome://extensions`, find "Popular by Date for YouTube", and click **Details → Extension options**).
 2. Create an API key in the [Google Cloud Console](https://console.cloud.google.com/apis/credentials) with the **YouTube Data API v3** enabled.

@@ -133,7 +133,7 @@ const Options = () => {
       <h1 style={styles.heading}>Popular by Date for YouTube</h1>
       <p style={styles.intro}>
         Sorting a channel's videos by "Popular" for a specific time range (this week, this month,
-        this year, or all time) requires a YouTube Data API v3 key. You can create one for free in
+        this year, or custom dates) requires a YouTube Data API v3 key. You can create one for free in
         the Google Cloud Console — see "How to get an API key" below. Paste your key here and save
         to enable the time-range filter.
       </p>
