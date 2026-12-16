@@ -116,7 +116,7 @@ describe("content_script: dropdown menu interactions", () => {
     }
   });
 
-  it("clicking the caret opens a menu with 4 items, 'All time' selected", () => {
+  it("clicking the caret opens a menu with 5 items, 'All time' selected", () => {
     const button = popularButton();
     clickCaret(caret());
 
@@ -132,6 +132,7 @@ describe("content_script: dropdown menu interactions", () => {
       "This month",
       "This year",
       "All time",
+      "Custom range",
     ]);
 
     items.forEach((item) => {

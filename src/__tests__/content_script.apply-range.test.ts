@@ -354,3 +354,42 @@ describe("content_script: Load more pagination", () => {
     expect(removeLoadMoreButton).not.toHaveBeenCalled();
   });
 });
+
+describe("Custom range", () => {
+  it("keeps edited dates for Load more and reopening, and discards cancelled edits", async () => {
+    vi.mocked(fetchPopularVideos).mockResolvedValueOnce({ videos: [FAKE_VIDEO], nextPageToken: "NEXT" });
+    openMenuAndClick("Custom range");
+    const form = document.querySelector<HTMLFormElement>(".ytps-dates")!;
+    const [from, through] = Array.from(form.querySelectorAll("input"));
+    from.value = "2021-01-01";
+    through.value = "2023-12-31";
+    form.requestSubmit();
+    await vi.waitFor(() => expect(renderLoadMoreButton).toHaveBeenCalled());
+    const dates = { start: from.value, end: through.value };
+    expect(fetchPopularVideos).toHaveBeenCalledWith("UCabc123", "FAKE_KEY", dates, "videos");
+    vi.mocked(renderLoadMoreButton).mock.calls[0][1]();
+    expect(fetchPopularVideos).toHaveBeenLastCalledWith("UCabc123", "FAKE_KEY", dates, "videos", "NEXT");
+
+    openMenuAndClick("Custom range");
+    const picker = document.querySelector<HTMLFormElement>(".ytps-dates")!;
+    expect(Array.from(picker.querySelectorAll("input"), (el) => el.value)).toEqual([dates.start, dates.end]);
+    picker.querySelector("button")!.click();
+    Array.from(picker.querySelectorAll("button")).find((el) => el.textContent === "Cancel")!.click();
+    expect(document.querySelector(".ytps-menu")).toBeNull();
+    expect(popularButton().textContent).toContain("2021");
+    expect(fetchPopularVideos).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects reversed, incomplete and future dates without making a request", () => {
+    openMenuAndClick("Custom range");
+    const form = document.querySelector<HTMLFormElement>(".ytps-dates")!;
+    const [from, through] = Array.from(form.querySelectorAll("input"));
+    from.value = "2024-01-02";
+    for (const day of ["2024-01-01", "", "2999-01-01"]) {
+      through.value = day;
+      through.dispatchEvent(new Event("input", { bubbles: true }));
+      expect(form.querySelector<HTMLButtonElement>('[type="submit"]')!.disabled).toBe(true);
+    }
+    expect(getApiKey).not.toHaveBeenCalled();
+  });
+});

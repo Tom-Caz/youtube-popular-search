@@ -219,6 +219,7 @@ describe("content_script: the range submenu in YouTube's sort sheet", () => {
       "This month",
       "This year",
       "All time",
+      "Custom range",
     ]);
 
     menuItem("This week").click();
@@ -302,6 +303,7 @@ describe("content_script: the range submenu in YouTube's sort sheet", () => {
       "This month",
       "This year",
       "All time",
+      "Custom range",
     ]);
 
     row.dispatchEvent(new MouseEvent("mouseleave"));

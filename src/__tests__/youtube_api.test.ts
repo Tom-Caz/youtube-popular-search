@@ -230,6 +230,18 @@ describe("fetchPopularVideos", () => {
     expect(searchUrl).toContain("publishedAfter=");
   });
 
+  test("includes the entire local day for a one-day range across a DST change", async () => {
+    const fetchSpy = mockFetchWith({ items: [] });
+    const dates = { start: "2024-03-10", end: "2024-03-10" };
+    await fetchPopularVideos("UCchannel", "api-key", dates, "shorts", "NEXT");
+
+    const params = new URL(fetchSpy.mock.calls[0][0] as string).searchParams;
+    expect(params.get("publishedAfter")).toBe(new Date(2024, 2, 10).toISOString());
+    expect(params.get("publishedBefore")).toBe(new Date(2024, 2, 10, 23, 59, 59, 999).toISOString());
+    expect(params.get("pageToken")).toBe("NEXT");
+    expect(params.get("order")).toBe("viewCount");
+  });
+
   test("omits publishedAfter from the search URL when null", async () => {
     const fetchSpy = mockFetchWith({ items: [] });
 

@@ -296,3 +296,134 @@ html[dark] .ytps-video-title {
 html[dark] .ytps-video-meta {
   color: #aaaaaa;
 }
+
+.ytps-menu {
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ytps-custom {
+  margin-top: 4px;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+  padding-top: 12px;
+}
+
+.ytps-custom:not(.is-selected)::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+
+.ytps-dates {
+  --accent: #065fd4;
+  --surface: #f2f2f2;
+  --text: #0f0f0f;
+  --inverse: white;
+  color-scheme: light;
+  color: var(--text);
+  width: min(368px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 10px 18px 8px;
+  display: grid;
+  gap: 16px;
+  font: 14px Roboto, Arial, sans-serif;
+}
+
+html[dark] .ytps-dates {
+  --accent: #3ea6ff;
+  --surface: #424242;
+  --text: #fff;
+  --inverse: #0f0f0f;
+  color-scheme: dark;
+}
+
+.ytps-dates h3 {
+  margin: 0;
+  font: 500 18px Roboto, Arial, sans-serif;
+}
+
+.ytps-dates div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ytps-dates button {
+  background: var(--surface);
+  color: inherit;
+  border: 0;
+  font: 500 13px Roboto, Arial, sans-serif;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ytps-dates button[aria-pressed] {
+  flex: auto;
+}
+
+.ytps-dates button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--inverse);
+}
+
+.ytps-dates label {
+  flex: 1 1 136px;
+  font-size: 13px;
+}
+
+.ytps-dates input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 9px 8px;
+  font: 14px Roboto, Arial, sans-serif;
+  border-radius: 8px;
+  border: 1px solid #888;
+  color: inherit;
+  background: transparent;
+}
+
+.ytps-dates :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ytps-dates p {
+  color: light-dark(#b3261e, #ffaba5);
+  margin: 0;
+}
+
+.ytps-dates p:empty {
+  display: none;
+}
+
+.ytps-dates div:last-child {
+  justify-content: flex-end;
+}
+
+.ytps-dates div:last-child button {
+  background: transparent;
+  border-radius: 20px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.ytps-dates div:last-child button[type="submit"] {
+  background: var(--accent);
+  color: var(--inverse);
+}
+
+.ytps-dates button:hover {
+  filter: brightness(0.9);
+}
+
+.ytps-dates button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
